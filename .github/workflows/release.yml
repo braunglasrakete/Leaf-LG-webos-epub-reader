@@ -1,0 +1,35 @@
+name: Build and publish Leaf TV Reader
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [build.py]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y fonts-noto-core
+      - run: |
+          npm pack pako@0.2.9
+          tar -xzf pako-0.2.9.tgz
+          cp package/dist/pako_inflate.min.js app/inflate.js
+          cp package/LICENSE app/PAKO-LICENSE
+          rm -rf package pako-0.2.9.tgz
+          python3 prepare_assets.py
+      - run: |
+          python3 -m pip install playwright
+          python3 -m playwright install --with-deps chromium
+          python3 screenshots.py
+      - run: python3 build.py
+      - name: Commit generated assets and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app screenshots
+          if ! git diff --cached --quiet; then git commit -m "Add bundled assets and actual app screenshots"; git push; fi
+          gh release create v0.2.0 ../org.leaftv.reader_0.2.0_all.ipk --target "$(git rev-parse HEAD)" --title "Leaf TV Reader v0.2.0" --notes-file RELEASE_NOTES.md --prerelease
