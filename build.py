@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Leaf TV Reader v0.3.0
 from pathlib import Path
 import subprocess
 root=Path(__file__).resolve().parent
