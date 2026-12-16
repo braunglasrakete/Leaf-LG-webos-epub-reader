@@ -16,10 +16,15 @@ jobs:
           node-version: '24'
       - run: npm install -g @webos-tools/cli@3.2.6
       - run: node --check app/reader.js && node --check service/service.js && node tests/storage.test.js
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install playwright && python -m playwright install --with-deps chromium
+      - run: python tests/reader_ui.py
       - run: python3 build.py
       - name: Publish IPK
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          test -f org.leaftv.reader_0.2.1_all.ipk
-          gh release create v0.2.1 org.leaftv.reader_0.2.1_all.ipk --target "$(git rev-parse HEAD)" --title "Leaf TV Reader v0.2.1 — Storage fix" --notes "Fixes indefinite storage loading, improves Luna service registration and error handling, and uses the official webOS packaging CLI. Experimental: hardware verification pending. Rooted TV storage may require re-elevating the service after installation." --prerelease
+          test -f org.leaftv.reader_0.3.0_all.ipk
+          gh release create v0.3.0 org.leaftv.reader_0.3.0_all.ipk --target "$(git rev-parse HEAD)" --title "Leaf TV Reader v0.3.0 — Reader navigation" --notes "Remote-friendly OK-to-open dropdowns, eight recent books, chapter selection and whole-book page jumps with a remote-friendly keypad. The working storage service is retained. Rooted TV storage may require re-elevating the service after installation." --prerelease
