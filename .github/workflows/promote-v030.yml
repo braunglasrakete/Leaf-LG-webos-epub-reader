@@ -1,0 +1,23 @@
+name: Promote v0.3.0 to stable release
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/promote-v030.yml]
+permissions:
+  contents: write
+jobs:
+  promote:
+    if: github.repository == 'braunglasrakete/Leaf-LG-webos-epub-reader'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Promote existing release without changing assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release view v0.3.0 --json tagName,isPrerelease,isDraft,assets
+          gh release edit v0.3.0 --prerelease=false --latest
+          gh release view v0.3.0 --json tagName,isPrerelease,isDraft,url,assets
+          test "$(gh release view v0.3.0 --json isPrerelease --jq .isPrerelease)" = false
+          test "$(gh release view v0.3.0 --json isDraft --jq .isDraft)" = false
+          test "$(gh release view v0.3.0 --json assets --jq '.assets[].name' | grep -Fx org.leaftv.reader_0.3.0_all.ipk)" = org.leaftv.reader_0.3.0_all.ipk
