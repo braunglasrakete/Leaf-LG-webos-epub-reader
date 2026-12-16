@@ -4,7 +4,7 @@ from functools import partial
 from threading import Thread
 from tempfile import TemporaryDirectory
 import zipfile, base64, re
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, expect
 
 root = Path(__file__).resolve().parent.parent
 with TemporaryDirectory() as tmp:
@@ -46,7 +46,7 @@ with TemporaryDirectory() as tmp:
             page.locator('#files button').first.click()
             page.wait_for_selector('#reader',state='visible')
             page.locator('#goto').click()
-            page.wait_for_function("document.getElementById('jump-status').textContent.startsWith('Pages 1–')")
+            expect(page.locator('#jump-status')).to_have_text(re.compile(r'^Pages 1–'),timeout=30000)
             total=int(re.search(r'Pages 1–(\d+)',page.locator('#jump-status').inner_text()).group(1))
             assert total>2
             for digit in str(total): page.keyboard.press(digit)
@@ -62,7 +62,7 @@ with TemporaryDirectory() as tmp:
             page.locator('#done').click()
             assert page.locator('#reader').evaluate("(el)=>el.classList.contains('double')")
             page.locator('#goto').click()
-            page.wait_for_function("document.getElementById('jump-status').textContent.startsWith('Pages 1–')")
+            expect(page.locator('#jump-status')).to_have_text(re.compile(r'^Pages 1–'),timeout=30000)
             total=int(re.search(r'Pages 1–(\d+)',page.locator('#jump-status').inner_text()).group(1))
             for digit in str(total): page.keyboard.press(digit)
             page.locator('#jump-submit').click()
@@ -75,7 +75,10 @@ with TemporaryDirectory() as tmp:
             page.locator('#library').click()
             page.locator('#file').set_input_files(str(sample))
             page.wait_for_selector('#reader',state='visible')
-            page.wait_for_function("""new Promise(resolve=>{let r=indexedDB.open('leaf-recent-books',1);r.onsuccess=()=>{let db=r.result,q=db.transaction('books').objectStore('books').get('Sample.epub:%d');q.onsuccess=()=>{db.close();resolve(!!q.result)};q.onerror=()=>resolve(false)};r.onerror=()=>resolve(false)})"""%len(raw))
+            for attempt in range(50):
+                if page.evaluate("""new Promise(resolve=>{let r=indexedDB.open('leaf-recent-books',1);r.onsuccess=()=>{let db=r.result;if(!db.objectStoreNames.contains('books')){db.close();resolve(false);return;}let q=db.transaction('books').objectStore('books').get('Sample.epub:%d');q.onsuccess=()=>{db.close();resolve(!!q.result)};q.onerror=()=>resolve(false)};r.onerror=()=>resolve(false)})"""%len(raw)): break
+                page.wait_for_timeout(100)
+            else: raise AssertionError('Picker book was not cached')
             page.reload()
             assert page.locator('#recent-list button').count()==2
             page.locator('#recent-list button').first.click()
