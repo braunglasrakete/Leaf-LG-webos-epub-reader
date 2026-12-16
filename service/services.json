@@ -1,1 +1,19 @@
-{"id":"org.leaftv.reader.service","services":[{"name":"org.leaftv.reader.service","description":"Read-only EPUB storage browser","commands":[{"name":"list","public":false},{"name":"read","public":false}]}]}
+{
+  "id": "org.leaftv.reader.service",
+  "services": [
+    {
+      "name": "org.leaftv.reader.service",
+      "description": "Read-only EPUB storage browser",
+      "commands": [
+        {
+          "name": "list",
+          "public": true
+        },
+        {
+          "name": "read",
+          "public": true
+        }
+      ]
+    }
+  ]
+}
